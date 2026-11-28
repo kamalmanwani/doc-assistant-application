@@ -1,0 +1,43 @@
+
+services:
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: rag-postgres-docker
+    environment:
+      POSTGRES_DB: ragdb
+      POSTGRES_USER: raguser
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "5435:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./doc-assistant/doc-assistant
+    container_name: document-assistant-backend
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/ragdb
+      DB_USERNAME: raguser
+      DB_PASSWORD: ${DB_PASSWORD}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+    depends_on:
+      - postgres
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./document-assistant-frontend/document-assistant-frontend
+    container_name: document-assistant-frontend
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
